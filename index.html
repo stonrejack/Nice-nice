@@ -1133,5 +1133,98 @@ $("#langKo").addEventListener("click",function(){setLang("ko")});
 renderWhales();renderRanks();renderTasks();
 })();
 </script>
+<!-- NORI Whale live mint (GIWA Sepolia) -->
+<section id="mint" style="background:#06262e;color:#e8f6fa;padding:72px 20px;font-family:system-ui,sans-serif">
+ <div style="max-width:760px;margin:0 auto;background:#0a2a34;border:1px solid #1d4a58;border-radius:18px;padding:32px">
+  <div style="letter-spacing:2px;color:#57c8e8;font-size:13px;font-weight:700">LIVE ON GIWA SEPOLIA · TESTNET MINT</div>
+  <h2 style="font-size:40px;margin:12px 0">Mint your NORI Whale 🐳</h2>
+  <p style="line-height:1.6;color:#bfe3ee">Contract <a style="color:#57c8e8" target="_blank" href="https://sepolia-explorer.giwa.io/address/0x083C7210634b0AF54C304E025eE07fd0F7639F5d"><code>0x083C...39F5d</code></a> · Supply 2,222 · Test ETH only, no real funds.</p>
+  <div id="mintState" style="background:#04181d;border-radius:12px;padding:16px;line-height:1.7;margin:18px 0">Loading on-chain state…</div>
+  <label style="display:block;margin:14px 0 6px">Quantity (max 5 / wallet)</label>
+  <input id="mintQty" type="number" min="1" max="5" value="1" style="width:110px;padding:12px;border-radius:10px;border:1px solid #1d4a58;background:#04181d;color:#fff;font-size:17px">
+  <button id="mintBtn" style="display:block;width:100%;margin-top:18px;background:#57c8e8;color:#04222c;border:0;border-radius:12px;padding:16px;font-size:18px;font-weight:800;cursor:pointer">Connect wallet &amp; Mint</button>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+    <button class="ownerBtn" data-act="open" style="flex:1;background:#123c49;color:#9fe3f5;border:1px solid #1d4a58;border-radius:10px;padding:12px;cursor:pointer">Owner: Open Public</button>
+    <button class="ownerBtn" data-act="free" style="flex:1;background:#123c49;color:#9fe3f5;border:1px solid #1d4a58;border-radius:10px;padding:12px;cursor:pointer">Owner: Free trial (price 0)</button>
+    <button class="ownerBtn" data-act="close" style="flex:1;background:#123c49;color:#9fe3f5;border:1px solid #1d4a58;border-radius:10px;padding:12px;cursor:pointer">Owner: Close</button>
+  </div>
+  <div id="mintLog" style="white-space:pre-wrap;line-height:1.6;margin-top:16px;color:#bfe3ee"></div>
+ </div>
+</section>
+<a href="#mint" style="position:fixed;right:18px;bottom:18px;z-index:9999;background:#ff7a59;color:#1a0d08;font-family:system-ui,sans-serif;font-weight:800;text-decoration:none;padding:14px 20px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35)">🐳 MINT</a>
+<script>
+(function(){
+var CONTRACT="0x083C7210634b0AF54C304E025eE07fd0F7639F5d";
+var RPC="https://sepolia-rpc.giwa.io";
+var SEL={phase:"0xb1c9fe6e",totalMinted:"0xa2309ff8",maxSupply:"0x32cb6b0c",publicPrice:"0xa945bf80",owner:"0x8da5cb5b",balanceOf:"0x70a08231",publicMint:"0x2db11544",setPhase:"0xc03afb59",setPrices:"0x05fefda7"};
+var state={phase:null,price:0n,minted:0n,max:2222n};
+var logEl=document.getElementById('mintLog'), stateEl=document.getElementById('mintState');
+function log(m){logEl.textContent+=m+"\n";}
+function pad(v){return BigInt(v).toString(16).padStart(64,'0');}
+async function rpcCall(data){
+  var r=await fetch(RPC,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',params:[{to:CONTRACT,data:data},'latest']})});
+  var j=await r.json(); if(j.error) throw new Error(j.error.message); return j.result;
+}
+async function refresh(){
+  try{
+    var vals=await Promise.all([rpcCall(SEL.phase),rpcCall(SEL.totalMinted),rpcCall(SEL.maxSupply),rpcCall(SEL.publicPrice)]);
+    state.phase=Number(BigInt(vals[0])); state.minted=BigInt(vals[1]); state.max=BigInt(vals[2]); state.price=BigInt(vals[3]);
+    var names=['Closed','Whitelist','Public'];
+    stateEl.innerHTML='Phase: <b>'+names[state.phase]+'</b><br>Minted: <b>'+state.minted.toString()+' / '+state.max.toString()+'</b><br>Public price: <b>'+(Number(state.price)/1e18)+' test ETH</b>';
+  }catch(e){stateEl.textContent='Could not read chain state: '+e.message;}
+}
+function provider(){
+  if(!window.ethereum) throw new Error('No browser wallet found. Open this page in Chrome/Edge with MetaMask, or in the MetaMask app browser.');
+  var p=window.ethereum;
+  if(p.providers&&p.providers.length){var mm=p.providers.find(function(x){return x.isMetaMask;}); if(mm)p=mm;}
+  return p;
+}
+async function connect(){
+  var p=provider();
+  var accounts=await p.request({method:'eth_requestAccounts'});
+  try{await p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x164ce'}]});}
+  catch(e){await p.request({method:'wallet_addEthereumChain',params:[{chainId:'0x164ce',chainName:'GIWA Sepolia',
+    nativeCurrency:{name:'Ether',symbol:'ETH',decimals:18},rpcUrls:[RPC],
+    blockExplorerUrls:['https://sepolia-explorer.giwa.io']}]});}
+  return {p:p,from:accounts[0]};
+}
+async function send(data,value){
+  var c=await connect();
+  log('Wallet: '+c.from);
+  var hash=await c.p.request({method:'eth_sendTransaction',params:[{from:c.from,to:CONTRACT,data:data,value:'0x'+BigInt(value||0).toString(16)}]});
+  log('Tx: https://sepolia-explorer.giwa.io/tx/'+hash);
+  for(var i=0;i<60;i++){
+    var r=await c.p.request({method:'eth_getTransactionReceipt',params:[hash]});
+    if(r){ if(r.status!=='0x1') throw new Error('Transaction failed on-chain.'); log('✅ Confirmed in block '+parseInt(r.blockNumber,16)); await refresh(); return r; }
+    await new Promise(function(res){setTimeout(res,2000);});
+  }
+  throw new Error('No receipt after 2 minutes — check the explorer link above.');
+}
+document.getElementById('mintBtn').onclick=async function(){
+  var btn=this; btn.disabled=true;
+  try{
+    await refresh();
+    if(state.phase!==2) throw new Error('Mint phase is not Public yet. Owner: tap "Owner: Open Public" first (and "Free trial" for a 0-price test).');
+    var qty=Math.max(1,Math.min(5,parseInt(document.getElementById('mintQty').value||'1',10)));
+    log('Minting '+qty+' whale(s) for '+(Number(state.price*BigInt(qty))/1e18)+' test ETH… confirm in your wallet.');
+    await send(SEL.publicMint+pad(qty),state.price*BigInt(qty));
+    log('🐳 Mint done! Check your wallet / explorer for your NORI Whale.');
+  }catch(e){log('❌ '+(e.message||e));}
+  btn.disabled=false;
+};
+document.querySelectorAll('.ownerBtn').forEach(function(b){
+  b.onclick=async function(){
+    try{
+      if(b.dataset.act==='open'){log('Owner: opening Public phase…');await send(SEL.setPhase+pad(2),0);}
+      if(b.dataset.act==='close'){log('Owner: closing mint…');await send(SEL.setPhase+pad(0),0);}
+      if(b.dataset.act==='free'){log('Owner: setting prices to 0 for free trial…');await send(SEL.setPrices+pad(0)+pad(0),0);}
+    }catch(e){log('❌ '+(e.message||e));}
+  };
+});
+refresh();
+})();
+</script>
 </body>
 </html>
+
