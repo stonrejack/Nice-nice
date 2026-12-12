@@ -1148,6 +1148,10 @@ renderWhales();renderRanks();renderTasks();
     <button class="ownerBtn" data-act="free" style="flex:1;background:#123c49;color:#9fe3f5;border:1px solid #1d4a58;border-radius:10px;padding:12px;cursor:pointer">Owner: Free trial (price 0)</button>
     <button class="ownerBtn" data-act="close" style="flex:1;background:#123c49;color:#9fe3f5;border:1px solid #1d4a58;border-radius:10px;padding:12px;cursor:pointer">Owner: Close</button>
   </div>
+  <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+    <input id="revealUri" placeholder="ipfs://METADATA_CID/" style="flex:2;min-width:220px;padding:12px;border-radius:10px;border:1px solid #1d4a58;background:#04181d;color:#fff">
+    <button id="revealBtn" style="flex:1;background:#ff7a59;color:#1a0d08;border:0;border-radius:10px;padding:12px;font-weight:800;cursor:pointer">Owner: Reveal</button>
+  </div>
   <div id="mintLog" style="white-space:pre-wrap;line-height:1.6;margin-top:16px;color:#bfe3ee"></div>
  </div>
 </section>
@@ -1156,7 +1160,7 @@ renderWhales();renderRanks();renderTasks();
 (function(){
 var CONTRACT="0x083C7210634b0AF54C304E025eE07fd0F7639F5d";
 var RPC="https://sepolia-rpc.giwa.io";
-var SEL={phase:"0xb1c9fe6e",totalMinted:"0xa2309ff8",maxSupply:"0x32cb6b0c",publicPrice:"0xa945bf80",owner:"0x8da5cb5b",balanceOf:"0x70a08231",publicMint:"0x2db11544",setPhase:"0xc03afb59",setPrices:"0x05fefda7"};
+var SEL={phase:"0xb1c9fe6e",totalMinted:"0xa2309ff8",maxSupply:"0x32cb6b0c",publicPrice:"0xa945bf80",owner:"0x8da5cb5b",balanceOf:"0x70a08231",publicMint:"0x2db11544",setPhase:"0xc03afb59",setPrices:"0x05fefda7",reveal:"0x4c261247"};
 var state={phase:null,price:0n,minted:0n,max:2222n};
 var logEl=document.getElementById('mintLog'), stateEl=document.getElementById('mintState');
 function log(m){logEl.textContent+=m+"\n";}
@@ -1222,6 +1226,19 @@ document.querySelectorAll('.ownerBtn').forEach(function(b){
     }catch(e){log('❌ '+(e.message||e));}
   };
 });
+document.getElementById('revealBtn').onclick=async function(){
+  try{
+    var uri=document.getElementById('revealUri').value.trim();
+    if(!uri.startsWith('ipfs://')) throw new Error('Paste the metadata base URI, e.g. ipfs://bafy.../');
+    if(!uri.endsWith('/')) uri+='/';
+    var bytes=new TextEncoder().encode(uri);
+    var hex=''; bytes.forEach(function(b){hex+=b.toString(16).padStart(2,'0');});
+    var data=SEL.reveal+pad(32)+pad(bytes.length)+hex.padEnd(Math.ceil(hex.length/64)*64,'0');
+    log('Owner: revealing with '+uri+' …');
+    await send(data,0);
+    log('🎉 Revealed! tokenURI now points to your IPFS metadata.');
+  }catch(e){log('❌ '+(e.message||e));}
+};
 refresh();
 })();
 </script>
