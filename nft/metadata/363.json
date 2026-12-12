@@ -1,0 +1,47 @@
+{
+  "name": "NORI Whale #363",
+  "description": "NORI Korean pixel whale on GIWA. 2,222 piece collection.",
+  "image": "https://stonrejack.github.io/Nice-nice/nft/images/363.svg",
+  "attributes": [
+    {
+      "trait_type": "Rank",
+      "value": "Uncommon"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Forest"
+    },
+    {
+      "trait_type": "Background Effect",
+      "value": "Stars"
+    },
+    {
+      "trait_type": "Whale",
+      "value": "Green"
+    },
+    {
+      "trait_type": "Hat",
+      "value": "Gat"
+    },
+    {
+      "trait_type": "Hanbok",
+      "value": "Pink"
+    },
+    {
+      "trait_type": "Ribbon",
+      "value": "White Ribbon"
+    },
+    {
+      "trait_type": "Eyes",
+      "value": "Round Glasses"
+    },
+    {
+      "trait_type": "Mouth",
+      "value": "Surprised"
+    },
+    {
+      "trait_type": "Accessory",
+      "value": "Fan"
+    }
+  ]
+}
